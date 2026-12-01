@@ -147,6 +147,15 @@ test('position control exposes named group, pressed states and focusable native 
   }
 });
 
+test('position indicator follows the selected button immediately with reduced motion', () => {
+  const toggle = container.querySelector('.position-toggle');
+  assert.equal(toggle.style.getPropertyValue('--toggle-shift'), '0%');
+  click(button('DM'));
+  assert.equal(toggle.style.getPropertyValue('--toggle-shift'), '100%');
+  click(button('CB'));
+  assert.equal(toggle.style.getPropertyValue('--toggle-shift'), '0%');
+});
+
 
 test('search and position controls precede featured players in reading order', () => {
   const featured = container.querySelector('.top3');

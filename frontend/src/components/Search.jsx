@@ -4,6 +4,7 @@ import PlayerSheet from "./PlayerSheet.jsx";
 import { displayOverall } from "../lib/foundationPlayers.js";
 import { useMediaQuery, useTilt } from "../lib/hooks.js";
 import { search } from "../lib/search.js";
+import { createSpring } from "../lib/motion.js";
 import { scrollToElement } from "../lib/scrolling.js";
 import { directoryPage } from "../lib/directoryPage.js";
 import PlayerCard from "./PlayerCard.jsx";
@@ -68,6 +69,8 @@ export default function Search({ players = [], loaded = false, error = "", onRet
   const [page, setPage] = useState(1);
   const isMobile = useMediaQuery("(max-width: 959px)");
   const inputRef = useRef(null);
+  const positionToggleRef = useRef(null);
+  const positionSpring = useRef(null);
   const profileRef = useRef(null);
   const selectionTransition = useRef(null);
   const selectionVersion = useRef(0);
@@ -100,6 +103,16 @@ export default function Search({ players = [], loaded = false, error = "", onRet
   const { pageCount, currentPage, pageStart, directory } = directoryPage(ranked, page);
   useEffect(() => { setPage(1); }, [pos, players]);
   const { matches, didYouMean } = useMemo(() => search(q, players), [q, players]);
+  useEffect(() => {
+    if (!positionToggleRef.current) return;
+    const spring = createSpring(pos === "DM" ? 100 : 0, (value) => {
+      positionToggleRef.current?.style.setProperty("--toggle-shift", `${value}%`);
+    });
+    spring.set(pos === "DM" ? 100 : 0);
+    positionSpring.current = spring;
+    return () => { spring.stop(); positionSpring.current = null; };
+  }, [loaded, error]);
+  useEffect(() => { positionSpring.current?.to(pos === "DM" ? 100 : 0); }, [pos, loaded, error]);
 
   const switchPosition = (position) => {
     setPos(position);
@@ -211,7 +224,7 @@ export default function Search({ players = [], loaded = false, error = "", onRet
             {!didYouMean && q.trim().length >= 3 && matches.length === 0 && <>No player found for “{q.trim().replaceAll("\u2014", ",")}”.</>}
           </div>
 
-              <div className="position-toggle mono" role="group" aria-label="Player directory position">
+              <div ref={positionToggleRef} className="position-toggle mono" role="group" aria-label="Player directory position">
                 {POSITIONS.map((position) => (
                   <button key={position} type="button" aria-pressed={pos === position}
                           onClick={() => switchPosition(position)}>{position}</button>
