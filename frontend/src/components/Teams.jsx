@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TEAMS, TEAMS_SECTION } from "../content.js";
 import { useTilt } from "../lib/hooks.js";
+import { scrollToElement } from "../lib/scrolling.js";
 import { IconDown, SectionHead } from "./ui.jsx";
 import ExpandingPanel from "./ExpandingPanel.jsx";
 import SpatialDominancePitch from "./SpatialDominancePitch.jsx";
@@ -26,7 +27,13 @@ function Badge({ t, open, onToggle }) {
 
 export default function Teams() {
   const [openId, setOpenId] = useState(null), [shownId, setShownId] = useState(null);
+  const teamHeading = useRef(null);
   const team = TEAMS.find((t) => t.id === (openId ?? shownId));
+  useEffect(() => {
+    if (!openId) return;
+    teamHeading.current?.focus({ preventScroll: true });
+    scrollToElement(teamHeading.current, 'start');
+  }, [openId]);
 
   return (
     <section id="teams" className="section">
@@ -44,7 +51,7 @@ export default function Teams() {
           onSettled={(expanded) => { if (!expanded) setShownId(null); }}>
             {team && (
               <div className="team-inner">
-                <h3 key={team.id} className="display" style={{ fontSize: "1.6rem" }}>{team.name}</h3>
+                <h3 key={team.id} ref={teamHeading} tabIndex={-1} className="display" style={{ fontSize: "1.6rem" }}>{team.name}</h3>
                 <SpatialDominancePitch team={team} />
               </div>
             )}

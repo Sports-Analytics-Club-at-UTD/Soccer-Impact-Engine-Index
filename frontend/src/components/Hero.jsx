@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HERO, SITE } from "../content.js";
 import { IconArrow } from "./ui.jsx";
 
@@ -37,19 +37,25 @@ function PitchLoop() {
 
 export default function Hero() {
   const [ready, setReady] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const videoRef = useRef(null);
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 60);
     return () => clearTimeout(t);
   }, []);
+  useEffect(() => {
+    if (paused) videoRef.current?.pause();
+    else if (videoRef.current?.paused) videoRef.current.play().catch(() => {});
+  }, [paused]);
 
   return (
-    <section id="home" className="hero">
+    <section id="home" className={`hero ${paused ? "motion-paused" : ""}`}>
       {/* ── BACKGROUND: your football clips ───────────────────────────────
           Set HERO.videoSrc in content.js (file in /public, e.g. "/clips/hero.mp4").
           Until then the animated pitch below shows.                       */}
       <div className="hero-bg">
         {HERO.videoSrc ? (
-          <video autoPlay muted loop playsInline poster={HERO.poster || undefined}>
+          <video ref={videoRef} autoPlay muted loop playsInline poster={HERO.poster || undefined}>
             <source src={HERO.videoSrc} type="video/mp4" />
           </video>
         ) : (
@@ -101,12 +107,15 @@ export default function Hero() {
           <div className="ticker-view">
             <div className="ticker-track">
               {[...TICKER, ...TICKER].map((t, i) => (
-                <span key={i} className="mono t10 up dim">
+                <span key={i} aria-hidden={i >= TICKER.length || undefined} className="mono t10 up dim">
                   {t}<span className="c2" style={{ marginLeft: 56 }}>/</span>
                 </span>
               ))}
             </div>
           </div>
+          <button type="button" className="ticker-motion-toggle mono t10 up" onClick={() => setPaused((value) => !value)}>
+            {paused ? "Play" : "Pause"}
+          </button>
         </div>
       </div>
     </section>
