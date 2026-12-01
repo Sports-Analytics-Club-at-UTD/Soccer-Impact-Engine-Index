@@ -16,7 +16,7 @@ const { act } = React;
 const filename = fileURLToPath(new URL('../src/components/Search.jsx', import.meta.url));
 const result = require('esbuild').buildSync({ entryPoints: [filename], bundle: true, write: false,
   platform: 'node', format: 'cjs', jsx: 'automatic', logLevel: 'silent',
-  external: ['react', 'react/jsx-runtime'], loader: { '.css': 'empty' } });
+  external: ['react', 'react/jsx-runtime', 'react-dom'], loader: { '.css': 'empty' } });
 const mod = new Module(filename); mod.paths = Module._nodeModulePaths(fileURLToPath(new URL('..', import.meta.url)));
 mod._compile(result.outputFiles[0].text, filename);
 const Search = mod.exports.default;
@@ -47,6 +47,7 @@ beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   globalThis.cancelAnimationFrame = () => {};
   window.matchMedia = (query) => ({ matches: query.includes('prefers-reduced-motion'), addEventListener() {}, removeEventListener() {} });
+  window.scrollTo = ({ top }) => { window.scrollY = top; };
   container = document.getElementById('root'); root = createRoot(container);
   act(() => root.render(React.createElement(Search, { players, loaded: true })));
 });
@@ -101,6 +102,20 @@ test('global accented player search selects DM from CB and synchronizes toggle',
   assert.match(container.querySelector('input').value, /Kant/);
   assert.deepEqual(rows(), ranked('DM').slice(0, 6).map((p) => p.name));
 });
+test('closing suggestions clears references to removed options and reopens at the first match', () => {
+  const input = query('kou');
+  const key = (name) => act(() => require('react-dom/test-utils').Simulate.keyDown(input, { key: name, preventDefault() {} }));
+  key('ArrowDown');
+  assert.ok(document.getElementById(input.getAttribute('aria-activedescendant')));
+  key('Escape');
+  assert.equal(input.getAttribute('aria-expanded'), 'false');
+  assert.equal(input.hasAttribute('aria-controls'), false);
+  assert.equal(input.hasAttribute('aria-activedescendant'), false);
+  assert.equal(container.querySelector('[role=listbox]'), null);
+  key('ArrowDown');
+  assert.equal(input.getAttribute('aria-expanded'), 'true');
+  assert.equal(input.getAttribute('aria-activedescendant'), container.querySelector('[role=option]').id);
+});
 test('search selects CB from DM and resets pagination', () => {
   click(button('DM')); click(button('Next')); query('Sergio Ramos'); pickFirst();
   assert.equal(button('CB').getAttribute('aria-pressed'), 'true'); assert.match(status(), /^Page 1 of/);
@@ -132,11 +147,54 @@ test('position control exposes named group, pressed states and focusable native 
   }
 });
 
+test('position indicator follows the selected button immediately with reduced motion', () => {
+  const toggle = container.querySelector('.position-toggle');
+  assert.equal(toggle.style.getPropertyValue('--toggle-shift'), '0%');
+  click(button('DM'));
+  assert.equal(toggle.style.getPropertyValue('--toggle-shift'), '100%');
+  click(button('CB'));
+  assert.equal(toggle.style.getPropertyValue('--toggle-shift'), '0%');
+});
+
 
 test('search and position controls precede featured players in reading order', () => {
   const featured = container.querySelector('.top3');
   for (const control of [container.querySelector('input'), container.querySelector('.position-toggle')]) {
     assert.ok(control.compareDocumentPosition(featured) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+  }
+});
+
+test('desktop player picks reveal and focus the profile, then restore the initiating control', () => {
+  const scrollPositions = [];
+  Object.defineProperty(document.documentElement, 'scrollHeight', { value: 4000 });
+  window.scrollTo = ({ top }) => { window.scrollY = top; scrollPositions.push(top); };
+  window.HTMLElement.prototype.getBoundingClientRect = function () {
+    const top = (this.classList.contains('card-col') ? 1500 : 500) - window.scrollY;
+    const height = this.classList.contains('card-col') ? 600 : 44;
+    return { top, bottom: top + height, height };
+  };
+  const input = query('Sergio Ramos');
+  act(() => input.focus());
+  pickFirst();
+  const close = () => container.querySelector('[aria-label="Close player card"]');
+  const assertProfileFocused = () => {
+    assert.ok(document.activeElement === container.querySelector('.card-col article'), 'focus is on the profile');
+    assert.ok(scrollPositions.at(-1) > 0, 'the profile is revealed');
+  };
+  assertProfileFocused();
+  click(close());
+  assert.ok(document.activeElement === input, 'focus returns to the search input');
+  assert.equal(input.getAttribute('aria-expanded'), 'false');
+  assert.ok(scrollPositions.at(-1) < 1000, 'the search input is revealed');
+
+  for (const selector of ['.top-card', '.browse-row']) {
+    const trigger = container.querySelector(selector);
+    click(trigger);
+    assertProfileFocused();
+    act(() => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    assert.ok(!close(), 'Escape closes the profile');
+    assert.ok(document.activeElement === trigger, `focus returns to ${selector}`);
+    assert.ok(scrollPositions.at(-1) < 1000, `${selector} is revealed`);
   }
 });
 

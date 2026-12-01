@@ -34,7 +34,10 @@ export default function Archetypes({ players = [], loaded = false, error = "", o
   const isMobile = useMediaQuery('(max-width: 959px)');
   const select = (next) => { setClosing(selected); setSelected(next); };
   useEffect(() => {
-    if (selected) scrollToElement(leadersRegion.current);
+    if (selected) {
+      leadersRegion.current?.focus({ preventScroll: true });
+      scrollToElement(leadersRegion.current);
+    }
   }, [selected]);
   useEffect(() => cancelAutoScroll, []);
   useEffect(() => {
@@ -79,7 +82,7 @@ export default function Archetypes({ players = [], loaded = false, error = "", o
                 onSettled={(expanded) => {
                   if (!expanded) setClosing((previous) => previous?.a.group === g ? null : previous);
                 }}>
-                {current && <div ref={open ? leadersRegion : undefined} className="archetype-dropdown" role={open ? 'region' : undefined} aria-labelledby={`archetype-leaders-${g.replaceAll(' ', '-').toLowerCase()}`}>
+                {current && <div ref={open ? leadersRegion : undefined} className="archetype-dropdown" role={open ? 'region' : undefined} tabIndex={open ? -1 : undefined} aria-labelledby={`archetype-leaders-${g.replaceAll(' ', '-').toLowerCase()}`}>
                   <div className="archetype-dropdown-heading">
                     <div>
                       <div className="leader-context mono">Top 5 · {current.position === 'DM' ? 'Midfielders' : 'Centre-backs'}</div>

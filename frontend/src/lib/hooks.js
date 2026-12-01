@@ -105,7 +105,9 @@ export function useSectionScrolling() {
       if (!target) return;
       event.preventDefault();
       if (window.location.hash !== link.hash) window.history.pushState(null, '', link.hash);
-      if (target.hasAttribute('tabindex')) target.focus({ preventScroll: true });
+      const focusTarget = target.hasAttribute('tabindex') ? target : target.querySelector('h1, h2') ?? target;
+      if (!focusTarget.hasAttribute('tabindex')) focusTarget.tabIndex = -1;
+      focusTarget.focus({ preventScroll: true });
       scrollToElement(target, 'start');
     };
     document.addEventListener('click', follow);

@@ -12,11 +12,13 @@ const { act } = React, { createRoot } = require('react-dom/client');
 const directory = fileURLToPath(new URL('..', import.meta.url));
 const compiled = require('esbuild').buildSync({ stdin: { resolveDir: directory, loader: 'jsx', contents: `
   import React from 'react';
+  import Hero from './src/components/Hero.jsx';
   import Nav from './src/components/Nav.jsx';
   import Archetypes from './src/components/Archetypes.jsx';
+  import Teams from './src/components/Teams.jsx';
   import Search from './src/components/Search.jsx';
   import { useRevealAll, useSectionScrolling } from './src/lib/hooks.js';
-  export { Archetypes, Search };
+  export { Archetypes, Hero, Search, Teams };
   export function Page({ late = false }) {
     useRevealAll(); useSectionScrolling();
     return <><a href="#main-content">Skip to main content</a>
@@ -27,7 +29,7 @@ const compiled = require('esbuild').buildSync({ stdin: { resolveDir: directory, 
   external: ['react', 'react/jsx-runtime', 'react-dom'], loader: { '.css': 'empty' } });
 const mod = new Module(directory); mod.paths = Module._nodeModulePaths(directory);
 mod._compile(compiled.outputFiles[0].text, directory + '/navigation-tests.cjs');
-const { Page, Archetypes, Search } = mod.exports;
+const { Page, Archetypes, Hero, Search, Teams } = mod.exports;
 const players = foundationPlayers(parsePublicRatings(readFileSync(new URL('../public/data/player-ratings-2015-16-v1.json', import.meta.url), 'utf8')));
 let dom, root, frames, time, id, headerHeight, observed, revealCallback;
 const click = (element) => act(() => element.click());
@@ -77,8 +79,13 @@ test('skip link focuses main; navigation lands below the measured header and tra
   assert.equal(document.documentElement.style.getPropertyValue('--nav-height'), '140px');
   click(document.querySelector('.nav-links a[href="#search"]')); advance();
   assert.equal(window.scrollY, 1444);
+  assert.equal(document.activeElement.id, 'search');
   assert.equal(window.location.hash, '#search');
   assert.equal(document.querySelector('.nav-links a[aria-current="page"]').textContent, 'Search');
+  click(document.querySelector('.burger'));
+  click(document.querySelector('.mobile-menu a[href="#teams"]')); advance();
+  assert.equal(document.activeElement.id, 'teams');
+  assert.equal(document.querySelector('.burger').getAttribute('aria-expanded'), 'false');
 });
 
 test('content inserted after ratings load is registered for scroll reveal', async () => {
@@ -95,6 +102,7 @@ test('archetype profiles use the mobile sheet and return focus to the chosen pla
   window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
   act(() => root.render(React.createElement(Archetypes, { players, loaded: true })));
   click(document.querySelector('[aria-label="View Stopper top 5 · CB"]'));
+  assert.equal(document.activeElement.getAttribute('role'), 'region');
   const trigger = document.querySelector('.archetype-panel.open .leader-card');
   trigger.focus(); click(trigger);
   assert.equal(document.querySelector('.archetype-dialog'), null);
@@ -106,11 +114,35 @@ test('archetype profiles use the mobile sheet and return focus to the chosen pla
   assert.equal(document.activeElement, trigger);
 });
 
+test('team disclosure moves focus into the selected map', () => {
+  act(() => root.render(React.createElement(Teams)));
+  click(document.querySelector('.badge'));
+  assert.equal(document.activeElement.textContent, 'Paris Saint-Germain');
+  assert.equal(document.activeElement.tagName, 'H3');
+  click(document.querySelectorAll('.badge')[1]);
+  assert.equal(document.activeElement.textContent, 'FC Barcelona');
+});
+
+test('home motion can pause and resume while its content stays visible', () => {
+  act(() => root.render(React.createElement(Hero)));
+  const control = document.querySelector('.ticker-motion-toggle');
+  const ticker = document.querySelector('.ticker-track').textContent;
+  assert.equal(control.textContent, 'Pause');
+  click(control);
+  assert.ok(document.querySelector('.hero.motion-paused'));
+  assert.equal(control.textContent, 'Play');
+  assert.equal(document.querySelector('.ticker-track').textContent, ticker);
+  click(control);
+  assert.equal(document.querySelector('.hero.motion-paused'), null);
+  assert.equal(control.textContent, 'Pause');
+});
+
 test('public cards schedule no invisible rating count-up frames', () => {
   window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   act(() => root.render(React.createElement(Search, { players, loaded: true })));
   click(document.querySelector('.browse-row'));
   assert.ok(document.querySelector('.pcard'));
+  advance();
   assert.equal(frames.size, 0);
 });
 

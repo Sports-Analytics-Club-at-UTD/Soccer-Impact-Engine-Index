@@ -4,6 +4,8 @@ import PlayerSheet from "./PlayerSheet.jsx";
 import { displayOverall } from "../lib/foundationPlayers.js";
 import { useMediaQuery, useTilt } from "../lib/hooks.js";
 import { search } from "../lib/search.js";
+import { createSpring } from "../lib/motion.js";
+import { scrollToElement } from "../lib/scrolling.js";
 import { directoryPage } from "../lib/directoryPage.js";
 import PlayerCard from "./PlayerCard.jsx";
 import { IconClose, IconSearch, Photo, SectionHead } from "./ui.jsx";
@@ -19,7 +21,7 @@ function Highlight({ text, q }) {
 function TopCard({ p, rank, onPick, on }) {
   const tilt = useTilt({ max: 3, scale: 1.01 });
   return (
-    <button type="button" {...tilt} onClick={() => onPick(p)}
+    <button type="button" {...tilt} onClick={(e) => onPick(p, e.currentTarget)}
             className={`tilt sheen card-surface angular-sm top-card ${on ? "on" : ""}`}>
       <span className="rank display" aria-hidden="true">{rank}</span>
       <div className="row">
@@ -67,6 +69,9 @@ export default function Search({ players = [], loaded = false, error = "", onRet
   const [page, setPage] = useState(1);
   const isMobile = useMediaQuery("(max-width: 959px)");
   const inputRef = useRef(null);
+  const positionToggleRef = useRef(null);
+  const positionSpring = useRef(null);
+  const profileRef = useRef(null);
   const selectionTransition = useRef(null);
   const selectionVersion = useRef(0);
   const playerTrigger = useRef(null);
@@ -74,6 +79,15 @@ export default function Search({ players = [], loaded = false, error = "", onRet
     ++selectionVersion.current;
     selectionTransition.current?.skipTransition();
     setSelected(null);
+  };
+  const dismissDesktopProfile = () => {
+    const trigger = playerTrigger.current?.isConnected ? playerTrigger.current : inputRef.current;
+    flushSync(() => {
+      closePlayer();
+      trigger?.focus({ preventScroll: true });
+      setOpen(false);
+    });
+    scrollToElement(trigger);
   };
   useEffect(() => () => {
     ++selectionVersion.current;
@@ -89,6 +103,16 @@ export default function Search({ players = [], loaded = false, error = "", onRet
   const { pageCount, currentPage, pageStart, directory } = directoryPage(ranked, page);
   useEffect(() => { setPage(1); }, [pos, players]);
   const { matches, didYouMean } = useMemo(() => search(q, players), [q, players]);
+  useEffect(() => {
+    if (!positionToggleRef.current) return;
+    const spring = createSpring(pos === "DM" ? 100 : 0, (value) => {
+      positionToggleRef.current?.style.setProperty("--toggle-shift", `${value}%`);
+    });
+    spring.set(pos === "DM" ? 100 : 0);
+    positionSpring.current = spring;
+    return () => { spring.stop(); positionSpring.current = null; };
+  }, [loaded, error]);
+  useEffect(() => { positionSpring.current?.to(pos === "DM" ? 100 : 0); }, [pos, loaded, error]);
 
   const switchPosition = (position) => {
     setPos(position);
@@ -99,23 +123,37 @@ export default function Search({ players = [], loaded = false, error = "", onRet
     setHi(-1);
   };
 
-  const pick = (p) => {
-    playerTrigger.current = document.activeElement;
+  const pick = (p, trigger = inputRef.current) => {
     const version = ++selectionVersion.current;
     const update = () => {
       if (version !== selectionVersion.current) return;
-      setSelected(p); setPos(p.position); setQ(p.name); setOpen(false); setHi(-1);
+      playerTrigger.current = isMobile ? document.activeElement : trigger;
+      const selectPlayer = () => {
+        setSelected(p); setPos(p.position); setQ(p.name); setOpen(false); setHi(-1);
+      };
+      if (isMobile) {
+        selectPlayer();
+        return;
+      }
+      flushSync(selectPlayer);
+      const profile = profileRef.current;
+      scrollToElement(profile);
+      profile?.querySelector('article[tabindex], button')?.focus({ preventScroll: true });
     };
     selectionTransition.current?.skipTransition();
     if (selected && !isMobile && document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      selectionTransition.current = document.startViewTransition(() => flushSync(update));
+      selectionTransition.current = document.startViewTransition(update);
       selectionTransition.current.ready.catch(() => {});
     } else update();
   };
 
   useEffect(() => {
     if (!selected || isMobile) return;
-    const on = (e) => e.key === "Escape" && closePlayer();
+    const on = (e) => {
+      if (e.key !== "Escape") return;
+      if (profileRef.current?.contains(document.activeElement)) dismissDesktopProfile();
+      else closePlayer();
+    };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   }, [isMobile, selected]);
@@ -128,7 +166,7 @@ export default function Search({ players = [], loaded = false, error = "", onRet
       if (hi >= 0 && matches[hi]) pick(matches[hi]);
       else if (matches[0]) pick(matches[0]);
       else if (didYouMean) pick(didYouMean);
-    } else if (e.key === "Escape") setOpen(false);
+    } else if (e.key === "Escape") { setOpen(false); setHi(-1); }
   };
 
   const showList = open && q.trim().length > 0 && matches.length > 0;
@@ -153,11 +191,11 @@ export default function Search({ players = [], loaded = false, error = "", onRet
               <IconSearch />
               <input
                 ref={inputRef} type="text" value={q} placeholder="Search a player…" autoComplete="off" spellCheck={false}
-                role="combobox" aria-label="Search players" aria-expanded={showList} aria-controls="player-list" aria-autocomplete="list"
-                aria-activedescendant={hi >= 0 ? `opt-${matches[hi]?.id}` : undefined}
+                role="combobox" aria-label="Search players" aria-expanded={showList} aria-controls={showList ? "player-list" : undefined} aria-autocomplete="list"
+                aria-activedescendant={showList && hi >= 0 && matches[hi] ? `opt-${matches[hi].id}` : undefined}
                 onChange={(e) => { setQ(e.target.value); setOpen(true); setHi(-1); }}
                 onFocus={() => setOpen(true)}
-                onBlur={() => setOpen(false)}
+                onBlur={() => { setOpen(false); setHi(-1); }}
                 onKeyDown={onKey}
               />
               {q && (
@@ -181,12 +219,12 @@ export default function Search({ players = [], loaded = false, error = "", onRet
 
           <div className="suggest" aria-live="polite">
             {didYouMean && q.trim() && (
-              <>Did you mean <button type="button" onClick={() => pick(didYouMean)}>{didYouMean.name}</button>?</>
+              <>Did you mean <button type="button" onClick={(e) => pick(didYouMean, e.currentTarget)}>{didYouMean.name}</button>?</>
             )}
             {!didYouMean && q.trim().length >= 3 && matches.length === 0 && <>No player found for “{q.trim().replaceAll("\u2014", ",")}”.</>}
           </div>
 
-              <div className="position-toggle mono" role="group" aria-label="Player directory position">
+              <div ref={positionToggleRef} className="position-toggle mono" role="group" aria-label="Player directory position">
                 {POSITIONS.map((position) => (
                   <button key={position} type="button" aria-pressed={pos === position}
                           onClick={() => switchPosition(position)}>{position}</button>
@@ -211,7 +249,7 @@ export default function Search({ players = [], loaded = false, error = "", onRet
                 </div>
               </div>
               {directory.map((p, i) => (
-                <button key={p.id} type="button" className={`browse-row ${selected?.id === p.id ? "on" : ""}`} onClick={() => pick(p)}>
+                <button key={p.id} type="button" className={`browse-row ${selected?.id === p.id ? "on" : ""}`} onClick={(e) => pick(p, e.currentTarget)}>
                   <span className="n mono t11" aria-label={`Browse position ${pageStart + i + 1}`}>{pageStart + i + 1}</span>
                   <span className="nm">{p.name}{!p.ranked && <span className="directory-status mono">Not ranked</span>}</span>
                   <span className="tm mono">{p.team}</span>
@@ -231,9 +269,9 @@ export default function Search({ players = [], loaded = false, error = "", onRet
           </div>
 
           {isMobile && <PlayerSheet player={selected} trigger={playerTrigger.current} onClose={closePlayer} />}
-          <aside className={`card-col ${cardOpen ? "open" : ""}`} aria-live="polite">
+          <aside ref={profileRef} className={`card-col ${cardOpen ? "open" : ""}`}>
             {selected && !isMobile ? (
-              <PlayerCard player={selected} onClose={closePlayer} />
+              <PlayerCard player={selected} onClose={dismissDesktopProfile} />
             ) : (
               <div className="empty-card angular">
                 <Photo label="Player profile" />

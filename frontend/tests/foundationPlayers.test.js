@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire, Module } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
 import { parsePublicRatings } from '../src/lib/publicRatingsDelivery.js';
 import { foundationPlayers, publicRatingCard, displayOverall } from '../src/lib/foundationPlayers.js';
 import { search } from '../src/lib/search.js';
@@ -343,6 +344,16 @@ test('shared methodology and homepage copy keep limitations clear without implem
   assert.match(description, /may not cover a full season|complete season record/);
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(Hero)), /placeholder|MP4|1920|football clips/);
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(Archetypes)), /Every player gets|Breaks lines with/);
+});
+
+test('home ticker keeps its seamless copy visually but announces it once', () => {
+  const Hero = component('../src/components/Hero.jsx');
+  const dom = new JSDOM(renderToStaticMarkup(React.createElement(Hero)));
+  const items = [...dom.window.document.querySelectorAll('.ticker-track > span')];
+  assert.equal(items.length, 12);
+  assert.deepEqual(items.slice(0, 6).map((item) => item.textContent), items.slice(6).map((item) => item.textContent));
+  assert.ok(items.slice(6).every((item) => item.getAttribute('aria-hidden') === 'true'));
+  dom.window.close();
 });
 
 test('OVR rounds up for display, retaining whole and missing values', () => {
