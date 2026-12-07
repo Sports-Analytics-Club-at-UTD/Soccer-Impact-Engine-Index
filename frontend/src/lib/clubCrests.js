@@ -2,6 +2,7 @@
 export const CLUB_CRESTS = Object.freeze({
   "AC Milan": "/team/crests/ac-milan.png",
   "AFC Bournemouth": "/team/crests/afc-bournemouth.png",
+  "Ajax": "/team/crests/ajax.png",
   "AS Monaco": "/team/crests/as-monaco.png",
   "AS Roma": "/team/crests/as-roma.png",
   "Angers": "/team/crests/angers.png",

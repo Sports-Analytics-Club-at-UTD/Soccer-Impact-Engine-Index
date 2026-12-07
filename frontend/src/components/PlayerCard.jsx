@@ -5,6 +5,7 @@ import Radar from "./Radar.jsx";
 import { IconClose, Photo } from "./ui.jsx";
 import ProvisionalPlayerCard from "./ProvisionalPlayerCard.jsx";
 import FiveAttributePlayerCard from "./FiveAttributePlayerCard.jsx";
+import { useEffect, useState } from "react";
 
 export default function PlayerCard({ player, onClose, demo = false }) {
   if (player.fiveAttributePresentation) return <FiveAttributePlayerCard player={player} onClose={onClose} />;
@@ -17,6 +18,14 @@ function AnimatedOverall({ value }) { return useCountUp(value); }
 
 function StandardPlayerCard({ player, onClose, demo = false }) {
   const tilt = useTilt({ max: 0, scale: 1 });
+  const [barsReady, setBarsReady] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    let nextFrame;
+    const frame = requestAnimationFrame(() => {
+      nextFrame = requestAnimationFrame(() => setBarsReady(true));
+    });
+    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(nextFrame); };
+  }, []);
   const card = player.publicRating ? publicRatingCard(player) : ratingCard(player, { demo });
   const ovr = player.publicRating ? displayOverall(card.ovr) : card.ovr === null ? "N/A" : <AnimatedOverall value={card.ovr} />;
   const archetypes = card.archetypes?.length ? card.archetypes : [card.archetype];
@@ -62,7 +71,7 @@ function StandardPlayerCard({ player, onClose, demo = false }) {
                 <span className="k"><b className="mono t11">{m.key}</b><span className="mono t10 up mute">{m.label}</span></span>
                 <span className="mono t11">{m.text}</span>
               </div>
-              <div className="bar">{m.value !== null && <i style={{ width: `${m.value}%` }} />}</div>
+              <div className="bar">{m.value !== null && <i style={{ width: barsReady ? `${m.value}%` : "0%" }} />}</div>
               {player.ratingNotice && !player.publicRating && <p className="mono t10">Percentile: {m.percentile === null ? "N/A" : String(Math.round(m.percentile))}
                 {player.attributes[m.id]?.reasons?.length ? ` · ${player.attributes[m.id].reasons.join("; ")}` : ""}</p>}
             </div>
