@@ -18,7 +18,7 @@ export default function Radar({ attributes = METRICS.map((m) => ({ ...m, value: 
   const poly = (fr) => attributes.map((_, i) => pt(i, fr, n).join(",")).join(" ");
   const values = attributes.map((m) => percentileValue(m.value));
   const complete = values.every((v) => v !== null);
-  const shape = complete ? values.map((v, i) => pt(i, v / 100, n).join(",")).join(" ") : null;
+  const shape = complete ? values.map((v, i) => pt(i, (springs.current.length ? v : 0) / 100, n).join(",")).join(" ") : null;
   const summary = attributes.map((m, i) => `${m.label} ${scoreLabel(values[i])}`).join(", ");
   const target = values.join(',');
 
@@ -37,8 +37,8 @@ export default function Radar({ attributes = METRICS.map((m) => ({ ...m, value: 
       });
     };
     if (!springs.current.length) {
-      presentation.current = [...values];
-      springs.current = values.map((value, i) => createSpring(value, (next) => { presentation.current[i] = next; draw(); }));
+      presentation.current = values.map(() => 0);
+      springs.current = values.map((_, i) => createSpring(0, (next) => { presentation.current[i] = next; draw(); }));
     }
     draw();
     springs.current.forEach((spring, i) => spring.to(values[i]));
@@ -56,7 +56,7 @@ export default function Radar({ attributes = METRICS.map((m) => ({ ...m, value: 
         {complete && <polygon className="shape" points={shape} />}
         {attributes.map((m, i) => {
           if (values[i] === null) return null;
-          const [x, y] = pt(i, values[i] / 100, n);
+          const [x, y] = pt(i, (springs.current.length ? values[i] : 0) / 100, n);
           return <circle key={m.key} className="dot" cx={x} cy={y} r="3.4" />;
         })}
         {attributes.map((m, i) => {
