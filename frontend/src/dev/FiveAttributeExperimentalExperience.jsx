@@ -72,7 +72,7 @@ export default function FiveAttributeExperimentalExperience({ theme, onToggle })
   function update(setter, value) { setter(value); setPage(0); }
   for (const p of [selected, first, second]) if (p) validateExperimentalPlayer(p.presentation, p.reference);
   const needsData = ['players', 'leaderboards', 'compare'].includes(route.view);
-  const title = route.view === 'home' ? 'Soccer Impact Index' : LOCAL_SECTIONS.find((s) => s.id === route.view).label;
+  const title = route.view === 'home' ? 'Midfielder/Defender Impact Index' : LOCAL_SECTIONS.find((s) => s.id === route.view).label;
   return <><Nav theme={theme} onToggle={onToggle} sections={sections} activeSection={route.view} onNavigate={(view, event) => navigate(view, {}, event)} />
     <main className="wrap section five-experience experimental-experience unified-local">
       <header className="experimental-intro"><p className="mono experimental-kicker">SAC INDEX · LOCAL DEVELOPMENT PREVIEW</p>
@@ -125,7 +125,7 @@ export default function FiveAttributeExperimentalExperience({ theme, onToggle })
       </>}
       <div className="unified-teams" hidden={route.view !== 'teams'}><Teams /><p>Off-Ball Spatial Dominance by Arpit Gupta. These retained team heatmaps do not establish player-level spatial ratings or a verified match, season or frame-selection scope.</p></div>
       {route.view === 'about' && <section className="unified-methodology" aria-label="About and methodology">
-        <p>Soccer Impact Index is a UTD Sports Analytics Club experiment in measured player strengths and team space. Player observations come from the available 2015/16 dataset.</p>
+        <p>Midfielder/Defender Impact Index is a UTD Sports Analytics Club experiment in measured player strengths and team space. Player observations come from the available 2015/16 dataset.</p>
         <details><summary>Five measured attributes</summary><p>Tackling, successful interceptions and ball recovery use observed events per 90 supported minutes. Press Resistance measures successful pressured passes and dribbles as a share of attempts. Progressive Passing Proxy measures successful open-play progressive passes per 90; it does not verify opponent defensive lines.</p><p>Ratings and percentiles use the existing separate MID (DM + CM) and CB references. An unavailable measurement remains N/A.</p></details>
         <details><summary>Formula B overall rating</summary><p>{OVR_EXPLANATION}</p><p>All five attributes are required. This provisional project rating has not been independently validated as player quality and is not an official EA Sports FC/FIFA rating.</p></details>
         <details><summary>Rankings and Limited Data</summary><p>The existing strict leaderboard criteria require complete aligned observed exposure and metric scopes, at least 900 verified minutes, at least 40 supported pressured actions, membership in all five position-specific references, four-league-only observations and no pending excluded fixture. MID and CB rank separately.</p><p>Limited Data includes coverage warnings and exclusion from the strict leaderboard. Available measurements remain visible; incomplete profiles have OVR N/A. Missing matches are not zero-action performances.</p></details>

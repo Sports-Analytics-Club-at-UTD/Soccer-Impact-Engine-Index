@@ -42,7 +42,7 @@ test('unified home reuses the shared navigation and retained Teams without embed
   const html = renderToStaticMarkup(React.createElement(Experience, { theme: 'dark' }));
   assert.match(html, /Main navigation/);
   for (const { id, label } of LOCAL_SECTIONS) assert.ok(html.includes(`href="#${id}"`), label);
-  assert.match(html, /Soccer Impact Index/);
+  assert.match(html, /Midfielder\/Defender Impact Index/);
   assert.match(html, /uneven match coverage/);
   assert.match(html, /Loading and validating player observations/);
   assert.match(html, /class="unified-teams" hidden/);

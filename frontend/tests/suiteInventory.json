@@ -43,7 +43,7 @@
     "ratingDelivery.test.js": "fa69c9ffe3257b9ad370c4bd5fcc157ccc9e82b5180bc41ecfa271d94cd4213b",
     "rawIntegration.test.js": "a31208e8d502162a0b23e7fd34141a4d60a6147671351177bf3fb0483083f13e",
     "scorecardAdapter.test.js": "50812dd0291dbd031d9d047b1c1b98a3c110e3f2b9b0e96d2d63c36bf3af011e",
-    "unifiedLocal.test.js": "9e4252313a1749b37325b5e53abb6d45a87c6f91963505261eef4a70dbec75b9",
+    "unifiedLocal.test.js": "d4c19d509c4c8629f43b50a2a5091dd93df5980a48a5fcf6917bfc3e48daa3b8",
     "publicRatings.test.js": "360118d538979cd79104d3fca00bf314a33d9d27e5cbe15f2681cac7ce222b47",
     "foundationPlayers.test.js": "2b85c73f1752dd4b88d5dd5cc605b893c0ad8456bb394264a6ff7d1dedf9cbf6",
     "positionToggle.test.js": "7ba21aeaf4ffdaa3cc825e6f6aaa9d999430e729072c9e396dc6a9b409abbfb2",
