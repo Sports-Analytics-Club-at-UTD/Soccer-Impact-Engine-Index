@@ -18,6 +18,7 @@ const denied = (reason) => { throw Error(`Production data admission denied: ${re
 // assets require explicit path/content review here. Never add private data here.
 export const PUBLIC_ASSETS = Object.freeze([
   PUBLIC_RATINGS_RELEASE,
+  { path: 'logo.svg', sha256: 'ed71ce3be2bab59db6c667320771bed4e8efe5566c368a8602e047d7e635cd81' },
   // Reviewed portrait identities; sources accompany the PNGs.
   ...PLAYER_PORTRAIT_ASSETS,
   // Club crests retrieved from the official sites; sources accompany the SVGs.
