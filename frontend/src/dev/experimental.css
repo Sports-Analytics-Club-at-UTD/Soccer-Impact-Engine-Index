@@ -23,6 +23,7 @@
 .five-ovr > strong { font-size: 3rem; color: var(--a1); }
 .five-ovr p { margin: 12px 0; line-height: 1.6; }
 .experimental-intro h1 { font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1.06; margin: 20px 0; }
+.unified-local .experimental-intro h1 { font-size: clamp(1.5rem, 4vw, 3.2rem); text-wrap: balance; }
 .experimental-kicker { color: var(--a1); font-size: .75rem; letter-spacing: .12em; }
 .experimental-intro > p { margin: 20px 0; line-height: 1.6; }
 .experimental-disclaimer { padding: 16px 20px; border-left: 3px solid var(--a1); background: var(--surface); font-size: .82rem; }

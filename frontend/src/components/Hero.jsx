@@ -4,9 +4,9 @@ import { IconArrow } from "./ui.jsx";
 
 /* Title lines are split here so they stack nicely; edit freely. */
 const LINES = [
-  { text: "SAC", accent: true },
   { text: "Midfielder/" },
-  { text: "Defender Index" },
+  { text: "Defender" },
+  { text: "Impact Index", accent: true },
 ];
 
 const TICKER = [

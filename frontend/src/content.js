@@ -5,7 +5,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const SITE = {
-  title: "SAC Midfielder/Defender Index",
+  title: "Midfielder/Defender Impact Index",
   org: "UTD Sports Analytics Club",
   season: "2015/16",
 };

@@ -52,7 +52,7 @@ export default function Nav({ theme, onToggle, sections = NAV, activeSection, on
       <div ref={headerContent} className="nav-in">
         <a href={sections.find((s) => s.id === 'home')?.href ?? '#home'} onClick={(e) => follow('home', e)} className="brand display" aria-label="Home">
           <Mark />
-          <span>SAC <span className="c1">Index</span></span>
+          <span>SAC <span className="c1">Impact Index</span></span>
         </a>
 
         <nav className="nav-links mono" aria-label={activeSection === undefined ? 'Sections' : 'Main navigation'}>
