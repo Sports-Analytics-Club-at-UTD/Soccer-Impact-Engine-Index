@@ -23,6 +23,19 @@ npm ci --no-audit --no-fund
 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
+On macOS or Linux, only creating and activating the virtual environment differs:
+
+```bash
+git clone https://github.com/Sports-Analytics-Club-at-UTD/Soccer-Impact-Engine-Index.git
+cd Soccer-Impact-Engine-Index
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-test.txt
+cd frontend
+npm ci --no-audit --no-fund
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
 Open <http://127.0.0.1:5173/>. Activate the Python environment in the same shell
 that launches Vite: its local adapter invokes `python`. Runtime-only installation
 uses `requirements.txt`; `requirements-test.txt` adds pytest.
@@ -37,6 +50,17 @@ the public/synthetic checks. Production builds need no private research files. T
 inputs; without them it shows an explicit data error and never substitutes demo
 players. See [private provisioning](docs/private-local-provisioning.md).
 Use <http://127.0.0.1:5173/?view=demo> for the fictional development demo.
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `frontend/` | React/Vite website, its tests and its build configuration |
+| `src/` | Python identity, metric, scoring and rating modules |
+| `scripts/` | Command-line audits, data preparation and test runners |
+| `tests/` | Python test suite (pytest) |
+| `docs/` | Methodology, validation reports and setup/handoff guides |
+| `data/` | Placeholders for local raw and processed data, excluded from Git |
 
 ## Current model and limitations
 
